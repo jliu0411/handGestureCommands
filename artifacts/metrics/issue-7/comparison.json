@@ -1,0 +1,464 @@
+{
+  "manifest_sha256": "80f977cb8db31deb1d9703b6f8f76863e483958698953fbe31e8cb9d1a3348da",
+  "split_sizes": {
+    "train": 316,
+    "val": 83,
+    "test": 79
+  },
+  "selection_rule": "Highest validation macro F1, then validation accuracy; exact ties keep the control.",
+  "selected_run": "random-forest-control",
+  "random_forest_parameter_sweep": {
+    "criterion": "validation macro F1, then accuracy",
+    "selected_candidate": 0,
+    "candidates": [
+      {
+        "macro_f1": 0.9614285714285714,
+        "accuracy": 0.963855421686747,
+        "parameters": {
+          "bootstrap": true,
+          "ccp_alpha": 0.0,
+          "class_weight": "balanced_subsample",
+          "criterion": "gini",
+          "max_depth": null,
+          "max_features": "sqrt",
+          "max_leaf_nodes": null,
+          "max_samples": null,
+          "min_impurity_decrease": 0.0,
+          "min_samples_leaf": 1,
+          "min_samples_split": 2,
+          "min_weight_fraction_leaf": 0.0,
+          "monotonic_cst": null,
+          "n_estimators": 300,
+          "n_jobs": -1,
+          "oob_score": false,
+          "random_state": 42,
+          "verbose": 0,
+          "warm_start": false
+        }
+      },
+      {
+        "macro_f1": 0.9614285714285714,
+        "accuracy": 0.963855421686747,
+        "parameters": {
+          "bootstrap": true,
+          "ccp_alpha": 0.0,
+          "class_weight": "balanced_subsample",
+          "criterion": "gini",
+          "max_depth": null,
+          "max_features": "sqrt",
+          "max_leaf_nodes": null,
+          "max_samples": null,
+          "min_impurity_decrease": 0.0,
+          "min_samples_leaf": 2,
+          "min_samples_split": 2,
+          "min_weight_fraction_leaf": 0.0,
+          "monotonic_cst": null,
+          "n_estimators": 300,
+          "n_jobs": -1,
+          "oob_score": false,
+          "random_state": 42,
+          "verbose": 0,
+          "warm_start": false
+        }
+      },
+      {
+        "macro_f1": 0.9483141762452107,
+        "accuracy": 0.9518072289156626,
+        "parameters": {
+          "bootstrap": true,
+          "ccp_alpha": 0.0,
+          "class_weight": "balanced_subsample",
+          "criterion": "gini",
+          "max_depth": null,
+          "max_features": 0.5,
+          "max_leaf_nodes": null,
+          "max_samples": null,
+          "min_impurity_decrease": 0.0,
+          "min_samples_leaf": 1,
+          "min_samples_split": 2,
+          "min_weight_fraction_leaf": 0.0,
+          "monotonic_cst": null,
+          "n_estimators": 300,
+          "n_jobs": -1,
+          "oob_score": false,
+          "random_state": 42,
+          "verbose": 0,
+          "warm_start": false
+        }
+      }
+    ],
+    "training_samples": 316,
+    "validation_samples": 83,
+    "python_version": "3.11.18",
+    "seed": 42,
+    "dataset_sha256": "32b179026fde9433299f7c36cf748931069e88f4127fd7166a4da5917773d3dc"
+  },
+  "runs": [
+    {
+      "run": "random-forest-control",
+      "label": "Landmark Random Forest",
+      "model": "random_forest",
+      "validation_macro_f1": 0.9614285714285714,
+      "validation_accuracy": 0.963855421686747,
+      "config": {
+        "normalization": "scaled",
+        "seed": 42,
+        "parameters": {
+          "bootstrap": true,
+          "ccp_alpha": 0.0,
+          "class_weight": "balanced_subsample",
+          "criterion": "gini",
+          "max_depth": null,
+          "max_features": "sqrt",
+          "max_leaf_nodes": null,
+          "max_samples": null,
+          "min_impurity_decrease": 0.0,
+          "min_samples_leaf": 1,
+          "min_samples_split": 2,
+          "min_weight_fraction_leaf": 0.0,
+          "monotonic_cst": null,
+          "n_estimators": 300,
+          "n_jobs": 1,
+          "oob_score": false,
+          "random_state": 42,
+          "verbose": 0,
+          "warm_start": false
+        },
+        "sklearn_version": "1.6.1"
+      }
+    },
+    {
+      "run": "landmark-unscaled",
+      "label": "Landmarks without scaling",
+      "model": "random_forest",
+      "validation_macro_f1": 0.9104018593492277,
+      "validation_accuracy": 0.9156626506024096,
+      "config": {
+        "normalization": "unscaled",
+        "seed": 42,
+        "parameters": {
+          "bootstrap": true,
+          "ccp_alpha": 0.0,
+          "class_weight": "balanced_subsample",
+          "criterion": "gini",
+          "max_depth": null,
+          "max_features": "sqrt",
+          "max_leaf_nodes": null,
+          "max_samples": null,
+          "min_impurity_decrease": 0.0,
+          "min_samples_leaf": 1,
+          "min_samples_split": 2,
+          "min_weight_fraction_leaf": 0.0,
+          "monotonic_cst": null,
+          "n_estimators": 300,
+          "n_jobs": 1,
+          "oob_score": false,
+          "random_state": 42,
+          "verbose": 0,
+          "warm_start": false
+        },
+        "sklearn_version": "1.6.1"
+      }
+    },
+    {
+      "run": "cnn-control",
+      "label": "Custom CNN",
+      "model": "cnn",
+      "best_epoch": 3,
+      "validation_macro_f1": 0.19236554818833299,
+      "validation_accuracy": 0.25301204819277107,
+      "config": {
+        "image_size": 224,
+        "augmentation": true,
+        "freeze_backbone": false,
+        "architecture": "cnn",
+        "pretrained_weights": null,
+        "optimizer": "AdamW",
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "loss": "CrossEntropyLoss",
+        "epochs": 20,
+        "batch_size": 16,
+        "seed": 42,
+        "device": "cpu",
+        "torch_version": "2.9.1+cpu",
+        "manifest_sha256": "80f977cb8db31deb1d9703b6f8f76863e483958698953fbe31e8cb9d1a3348da",
+        "split_sizes": {
+          "train": 316,
+          "val": 83,
+          "test": 79
+        }
+      }
+    },
+    {
+      "run": "mobilenet-control",
+      "label": "MobileNet control",
+      "model": "mobilenet_v3_small",
+      "best_epoch": 17,
+      "validation_macro_f1": 0.3527967921560598,
+      "validation_accuracy": 0.3855421686746988,
+      "config": {
+        "image_size": 224,
+        "augmentation": true,
+        "freeze_backbone": false,
+        "architecture": "mobilenet_v3_small",
+        "pretrained_weights": "IMAGENET1K_V1",
+        "optimizer": "AdamW",
+        "learning_rate": 0.0003,
+        "weight_decay": 0.0001,
+        "loss": "CrossEntropyLoss",
+        "epochs": 20,
+        "batch_size": 16,
+        "seed": 42,
+        "device": "cpu",
+        "torch_version": "2.9.1+cpu",
+        "manifest_sha256": "80f977cb8db31deb1d9703b6f8f76863e483958698953fbe31e8cb9d1a3348da",
+        "split_sizes": {
+          "train": 316,
+          "val": 83,
+          "test": 79
+        }
+      }
+    },
+    {
+      "run": "mobilenet-no-augmentation",
+      "label": "No augmentation",
+      "model": "mobilenet_v3_small",
+      "best_epoch": 13,
+      "validation_macro_f1": 0.33860593955036905,
+      "validation_accuracy": 0.3614457831325301,
+      "config": {
+        "image_size": 224,
+        "augmentation": false,
+        "freeze_backbone": false,
+        "architecture": "mobilenet_v3_small",
+        "pretrained_weights": "IMAGENET1K_V1",
+        "optimizer": "AdamW",
+        "learning_rate": 0.0003,
+        "weight_decay": 0.0001,
+        "loss": "CrossEntropyLoss",
+        "epochs": 20,
+        "batch_size": 16,
+        "seed": 42,
+        "device": "cpu",
+        "torch_version": "2.9.1+cpu",
+        "manifest_sha256": "80f977cb8db31deb1d9703b6f8f76863e483958698953fbe31e8cb9d1a3348da",
+        "split_sizes": {
+          "train": 316,
+          "val": 83,
+          "test": 79
+        }
+      }
+    },
+    {
+      "run": "mobilenet-160px",
+      "label": "160 px input",
+      "model": "mobilenet_v3_small",
+      "best_epoch": 20,
+      "validation_macro_f1": 0.33826881652968604,
+      "validation_accuracy": 0.3373493975903614,
+      "config": {
+        "image_size": 160,
+        "augmentation": true,
+        "freeze_backbone": false,
+        "architecture": "mobilenet_v3_small",
+        "pretrained_weights": "IMAGENET1K_V1",
+        "optimizer": "AdamW",
+        "learning_rate": 0.0003,
+        "weight_decay": 0.0001,
+        "loss": "CrossEntropyLoss",
+        "epochs": 20,
+        "batch_size": 16,
+        "seed": 42,
+        "device": "cpu",
+        "torch_version": "2.9.1+cpu",
+        "manifest_sha256": "80f977cb8db31deb1d9703b6f8f76863e483958698953fbe31e8cb9d1a3348da",
+        "split_sizes": {
+          "train": 316,
+          "val": 83,
+          "test": 79
+        }
+      }
+    },
+    {
+      "run": "mobilenet-frozen",
+      "label": "Frozen backbone",
+      "model": "mobilenet_v3_small",
+      "best_epoch": 13,
+      "validation_macro_f1": 0.3053081658095683,
+      "validation_accuracy": 0.3132530120481928,
+      "config": {
+        "image_size": 224,
+        "augmentation": true,
+        "freeze_backbone": true,
+        "architecture": "mobilenet_v3_small",
+        "pretrained_weights": "IMAGENET1K_V1",
+        "optimizer": "AdamW",
+        "learning_rate": 0.0003,
+        "weight_decay": 0.0001,
+        "loss": "CrossEntropyLoss",
+        "epochs": 20,
+        "batch_size": 16,
+        "seed": 42,
+        "device": "cpu",
+        "torch_version": "2.9.1+cpu",
+        "manifest_sha256": "80f977cb8db31deb1d9703b6f8f76863e483958698953fbe31e8cb9d1a3348da",
+        "split_sizes": {
+          "train": 316,
+          "val": 83,
+          "test": 79
+        }
+      }
+    },
+    {
+      "run": "mobilenet-lr-1e-4",
+      "label": "Learning rate 0.0001",
+      "model": "mobilenet_v3_small",
+      "best_epoch": 17,
+      "validation_macro_f1": 0.3012973137973138,
+      "validation_accuracy": 0.3132530120481928,
+      "config": {
+        "image_size": 224,
+        "augmentation": true,
+        "freeze_backbone": false,
+        "architecture": "mobilenet_v3_small",
+        "pretrained_weights": "IMAGENET1K_V1",
+        "optimizer": "AdamW",
+        "learning_rate": 0.0001,
+        "weight_decay": 0.0001,
+        "loss": "CrossEntropyLoss",
+        "epochs": 20,
+        "batch_size": 16,
+        "seed": 42,
+        "device": "cpu",
+        "torch_version": "2.9.1+cpu",
+        "manifest_sha256": "80f977cb8db31deb1d9703b6f8f76863e483958698953fbe31e8cb9d1a3348da",
+        "split_sizes": {
+          "train": 316,
+          "val": 83,
+          "test": 79
+        }
+      }
+    },
+    {
+      "run": "mobilenet-lr-1e-3",
+      "label": "Learning rate 0.001",
+      "model": "mobilenet_v3_small",
+      "best_epoch": 15,
+      "validation_macro_f1": 0.44524328249818446,
+      "validation_accuracy": 0.4819277108433735,
+      "config": {
+        "image_size": 224,
+        "augmentation": true,
+        "freeze_backbone": false,
+        "architecture": "mobilenet_v3_small",
+        "pretrained_weights": "IMAGENET1K_V1",
+        "optimizer": "AdamW",
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "loss": "CrossEntropyLoss",
+        "epochs": 20,
+        "batch_size": 16,
+        "seed": 42,
+        "device": "cpu",
+        "torch_version": "2.9.1+cpu",
+        "manifest_sha256": "80f977cb8db31deb1d9703b6f8f76863e483958698953fbe31e8cb9d1a3348da",
+        "split_sizes": {
+          "train": 316,
+          "val": 83,
+          "test": 79
+        }
+      }
+    },
+    {
+      "run": "mobilenet-batch-8",
+      "label": "Batch size 8",
+      "model": "mobilenet_v3_small",
+      "best_epoch": 18,
+      "validation_macro_f1": 0.43183775131036795,
+      "validation_accuracy": 0.4578313253012048,
+      "config": {
+        "image_size": 224,
+        "augmentation": true,
+        "freeze_backbone": false,
+        "architecture": "mobilenet_v3_small",
+        "pretrained_weights": "IMAGENET1K_V1",
+        "optimizer": "AdamW",
+        "learning_rate": 0.0003,
+        "weight_decay": 0.0001,
+        "loss": "CrossEntropyLoss",
+        "epochs": 20,
+        "batch_size": 8,
+        "seed": 42,
+        "device": "cpu",
+        "torch_version": "2.9.1+cpu",
+        "manifest_sha256": "80f977cb8db31deb1d9703b6f8f76863e483958698953fbe31e8cb9d1a3348da",
+        "split_sizes": {
+          "train": 316,
+          "val": 83,
+          "test": 79
+        }
+      }
+    },
+    {
+      "run": "mobilenet-batch-32",
+      "label": "Batch size 32",
+      "model": "mobilenet_v3_small",
+      "best_epoch": 16,
+      "validation_macro_f1": 0.29646419062799584,
+      "validation_accuracy": 0.30120481927710846,
+      "config": {
+        "image_size": 224,
+        "augmentation": true,
+        "freeze_backbone": false,
+        "architecture": "mobilenet_v3_small",
+        "pretrained_weights": "IMAGENET1K_V1",
+        "optimizer": "AdamW",
+        "learning_rate": 0.0003,
+        "weight_decay": 0.0001,
+        "loss": "CrossEntropyLoss",
+        "epochs": 20,
+        "batch_size": 32,
+        "seed": 42,
+        "device": "cpu",
+        "torch_version": "2.9.1+cpu",
+        "manifest_sha256": "80f977cb8db31deb1d9703b6f8f76863e483958698953fbe31e8cb9d1a3348da",
+        "split_sizes": {
+          "train": 316,
+          "val": 83,
+          "test": 79
+        }
+      }
+    },
+    {
+      "run": "mobilenet-combined",
+      "label": "Combined tuning settings",
+      "model": "mobilenet_v3_small",
+      "best_epoch": 11,
+      "validation_macro_f1": 0.4242158224916846,
+      "validation_accuracy": 0.4457831325301205,
+      "config": {
+        "image_size": 224,
+        "augmentation": true,
+        "freeze_backbone": false,
+        "architecture": "mobilenet_v3_small",
+        "pretrained_weights": "IMAGENET1K_V1",
+        "optimizer": "AdamW",
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "loss": "CrossEntropyLoss",
+        "epochs": 20,
+        "batch_size": 8,
+        "seed": 42,
+        "device": "cpu",
+        "torch_version": "2.9.1+cpu",
+        "manifest_sha256": "80f977cb8db31deb1d9703b6f8f76863e483958698953fbe31e8cb9d1a3348da",
+        "split_sizes": {
+          "train": 316,
+          "val": 83,
+          "test": 79
+        }
+      }
+    }
+  ]
+}

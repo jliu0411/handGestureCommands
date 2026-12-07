@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import torch
@@ -11,13 +12,16 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from ml.data.image_dataset import GestureImageDataset, load_image_splits
-from ml.data.image_transforms import build_image_transform
+from ml.data.image_transforms import IMAGE_SIZE, build_image_transform
 from ml.models.image_classifiers import ARCHITECTURES, MOBILENET_WEIGHTS, build_image_model
 
 
-def run_epoch(model, batches, loss_fn, device, class_indices, optimizer=None):
+def run_epoch(model, batches, loss_fn, device, class_indices, optimizer=None, *,
+              freeze_backbone=False):
     training = optimizer is not None
     model.train(training)
+    if training and freeze_backbone:
+        model.features.eval()
     total_loss, expected, predicted = 0.0, [], []
 
     with torch.set_grad_enabled(training):
@@ -53,12 +57,29 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--learning-rate", type=float,
+                        help="Override the architecture's default AdamW learning rate")
+    parser.add_argument("--image-size", type=int, default=IMAGE_SIZE,
+                        help="Square input size in pixels (at least 64)")
+    parser.add_argument("--no-augmentation", action="store_true",
+                        help="Disable training flips and color jitter")
     parser.add_argument("--device", choices=("cpu", "mps", "cuda"), default="cpu")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--freeze-backbone", action="store_true", help="Train only the MobileNet classifier head"
+    )
     args = parser.parse_args()
 
+    if args.freeze_backbone and args.model != "mobilenet_v3_small":
+        parser.error("--freeze-backbone requires --model mobilenet_v3_small")
     if args.epochs < 1 or args.batch_size < 1:
         parser.error("--epochs and --batch-size must be positive")
+    if args.learning_rate is not None and (
+        not math.isfinite(args.learning_rate) or args.learning_rate <= 0
+    ):
+        parser.error("--learning-rate must be finite and positive")
+    if args.image_size < 64:
+        parser.error("--image-size must be at least 64")
     if args.output.exists():
         parser.error(f"Output directory already exists: {args.output}")
     if args.device == "mps" and not torch.backends.mps.is_available():
@@ -73,7 +94,10 @@ def main():
     batches = {}
     for split in ("train", "val"):
         training = split == "train"
-        dataset = GestureImageDataset(samples[split], build_image_transform(training=training))
+        transform = build_image_transform(
+            training=training and not args.no_augmentation, image_size=args.image_size
+        )
+        dataset = GestureImageDataset(samples[split], transform)
         batches[split] = DataLoader(
             dataset,
             batch_size=args.batch_size,
@@ -82,11 +106,19 @@ def main():
         )
 
     pretrained = args.model == "mobilenet_v3_small"
-    learning_rate = 3e-4 if pretrained else 1e-3
+    learning_rate = args.learning_rate
+    if learning_rate is None:
+        learning_rate = 3e-4 if pretrained else 1e-3
     model = build_image_model(
         args.model, len(class_indices), pretrained=pretrained
     ).to(args.device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=1e-4)
+    if args.freeze_backbone:
+        model.features.requires_grad_(False)
+    optimizer = torch.optim.AdamW(
+        (parameter for parameter in model.parameters() if parameter.requires_grad),
+        lr=learning_rate,
+        weight_decay=1e-4,
+    )
     loss_fn = nn.CrossEntropyLoss()
 
     config = {
@@ -98,6 +130,9 @@ def main():
         "loss": "CrossEntropyLoss",
         "epochs": args.epochs,
         "batch_size": args.batch_size,
+        "image_size": args.image_size,
+        "augmentation": not args.no_augmentation,
+        "freeze_backbone": args.freeze_backbone,
         "seed": args.seed,
         "device": args.device,
         "torch_version": str(torch.__version__),
@@ -108,7 +143,10 @@ def main():
     history = []
     best_score = (-1.0, -1.0)
     for epoch in range(1, args.epochs + 1):
-        train = run_epoch(model, batches["train"], loss_fn, args.device, class_indices, optimizer)
+        train = run_epoch(
+            model, batches["train"], loss_fn, args.device, class_indices, optimizer,
+            freeze_backbone=args.freeze_backbone,
+        )
         val = run_epoch(model, batches["val"], loss_fn, args.device, class_indices)
         history.append({"epoch": epoch, "train": train, "val": val})
         print(

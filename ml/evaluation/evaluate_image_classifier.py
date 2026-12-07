@@ -15,13 +15,13 @@ import torch
 from torch.utils.data import DataLoader
 
 from ml.data.image_dataset import GestureImageDataset, load_image_splits
-from ml.data.image_transforms import build_image_transform
+from ml.data.image_transforms import IMAGE_SIZE, build_image_transform
 from ml.models.image_classifiers import build_image_model
 
 
 @torch.inference_mode()
-def evaluate(model, samples, batch_size, labels):
-    dataset = GestureImageDataset(samples, build_image_transform())
+def evaluate(model, samples, batch_size, labels, *, image_size=IMAGE_SIZE):
+    dataset = GestureImageDataset(samples, build_image_transform(image_size=image_size))
     expected, predicted = [], []
     for images, targets in DataLoader(dataset, batch_size=batch_size):
         expected.extend(targets.tolist())
@@ -87,14 +87,16 @@ def main():
     model = build_image_model(config["architecture"], len(labels)).eval()
     model.load_state_dict(checkpoint["state_dict"])
 
-    validation = evaluate(model, samples["val"], config["batch_size"], labels)
+    image_size = config.get("image_size", IMAGE_SIZE)
+    validation = evaluate(model, samples["val"], config["batch_size"], labels, image_size=image_size)
     for metric in ("accuracy", "macro_f1"):
         if abs(validation[metric] - checkpoint["validation"][metric]) > 1e-9:
             raise ValueError(f"Reloaded checkpoint did not reproduce validation {metric}")
 
-    test = evaluate(model, samples["test"], config["batch_size"], labels)
+    test = evaluate(model, samples["test"], config["batch_size"], labels, image_size=image_size)
     result = {
         "architecture": config["architecture"],
+        "image_size": image_size,
         "selected_epoch": checkpoint["epoch"],
         "manifest_sha256": digest,
         "class_to_idx": class_to_idx,
