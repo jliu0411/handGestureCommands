@@ -16,6 +16,11 @@ PREPROCESSING = {
 
 
 def normalize_landmarks(points, aspect_ratio=1.0):
+    centered, scale = center_landmarks(points, aspect_ratio)
+    return centered / scale
+
+
+def center_landmarks(points, aspect_ratio):
     points = np.asarray(points, dtype=np.float32)
     if points.shape != (21, 3) or not np.isfinite(points).all():
         raise ValueError("Expected 21 finite xyz landmarks")
@@ -24,7 +29,7 @@ def normalize_landmarks(points, aspect_ratio=1.0):
     scale = np.linalg.norm(centered, axis=1).max()
     if not np.isfinite(scale) or scale <= 1e-8:
         raise ValueError("Degenerate landmarks")
-    return (centered / scale).reshape(-1)
+    return centered.reshape(-1), scale
 
 
 class HandOutsideBox(ValueError):
@@ -37,6 +42,7 @@ class HandObservation:
     center: tuple[float, float] | None
     image_xy: np.ndarray | None = None
     detected_hands: int = 1
+    centered_features: np.ndarray | None = None
 
 
 class HandDetector:
@@ -65,7 +71,8 @@ class HandDetector:
         if not result.multi_hand_landmarks:
             return None
         points = [(point.x, point.y, point.z) for point in result.multi_hand_landmarks[0].landmark]
-        features = normalize_landmarks(points, bgr.shape[0] / bgr.shape[1])
+        centered, wrist_scale = center_landmarks(points, bgr.shape[0] / bgr.shape[1])
+        features = centered / wrist_scale
         if expected_bbox is not None:
             box = np.asarray(expected_bbox)
             lower = box[:2] - box[2:] * 0.15
@@ -77,4 +84,5 @@ class HandDetector:
         image_xy = np.asarray(points)[:, :2]
         x, y = image_xy[[0, 5, 9, 13, 17]].mean(axis=0)
         center = (float(x), float(y)) if 0 <= x <= 1 and 0 <= y <= 1 else None
-        return HandObservation(features, center, image_xy, len(result.multi_hand_landmarks))
+        return HandObservation(features, center, image_xy, len(result.multi_hand_landmarks),
+                               centered_features=centered)

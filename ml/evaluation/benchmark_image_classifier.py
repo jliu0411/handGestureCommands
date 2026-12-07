@@ -12,7 +12,7 @@ from time import perf_counter_ns
 import torch
 
 from ml.data.image_dataset import GestureImageDataset, load_image_splits
-from ml.data.image_transforms import build_image_transform
+from ml.data.image_transforms import IMAGE_SIZE, build_image_transform
 from ml.models.image_classifiers import build_image_model
 
 
@@ -29,8 +29,8 @@ def predict(model, transform, labels, image):
 
 
 @torch.inference_mode()
-def benchmark(model, dataset, labels):
-    transform = build_image_transform()
+def benchmark(model, dataset, labels, *, image_size=IMAGE_SIZE):
+    transform = build_image_transform(image_size=image_size)
     for index in range(WARMUPS):
         image, _ = dataset[index % len(dataset)]
         predict(model, transform, labels, image)
@@ -73,8 +73,10 @@ def main():
     model = build_image_model(config["architecture"], len(labels)).eval()
     model.load_state_dict(checkpoint["state_dict"])
 
+    image_size = config.get("image_size", IMAGE_SIZE)
     result = {
         "architecture": config["architecture"],
+        "image_size": image_size,
         "selected_epoch": checkpoint["epoch"],
         "manifest_sha256": digest,
         "platform": platform.platform(),
@@ -85,7 +87,7 @@ def main():
         "scope": "Decoded RGB image to gesture and confidence, including input transforms",
         "confidence_threshold": CONFIDENCE_THRESHOLD,
         "warmup_predictions": WARMUPS,
-        **benchmark(model, GestureImageDataset(samples["val"]), labels),
+        **benchmark(model, GestureImageDataset(samples["val"]), labels, image_size=image_size),
     }
     report = args.run / "inference_latency.json"
     report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
