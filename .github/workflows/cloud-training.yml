@@ -1,0 +1,59 @@
+name: Cloud gesture training
+
+on:
+  push:
+    branches: [issue-12-cloud-training]
+    paths:
+      - .github/workflows/cloud-training.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  train-and-evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libglib2.0-0t64
+          python -m pip install -r ml/requirements.txt
+
+      - name: Prepare data, train, and evaluate
+        shell: bash
+        run: |
+          mkdir -p cloud-run
+          data_dir="$RUNNER_TEMP/gesture-data"
+          {
+            python -m ml.preprocessing.prepare \
+              --hagrid-subset 100 --seed 42 --output "$data_dir"
+
+            python -m ml.training.train_random_forest \
+              --data "$data_dir/landmarks.csv" \
+              --model cloud-run/random_forest.joblib \
+              --output cloud-run/validation \
+              --figures cloud-run/figures --seed 42
+
+            python -m ml.evaluation.evaluate \
+              --data "$data_dir/landmarks.csv" \
+              --model cloud-run/random_forest.joblib \
+              --output cloud-run/test \
+              --figures cloud-run/figures
+          } 2>&1 | tee cloud-run/training.log
+
+      - name: Upload training outputs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gesture-training-${{ github.run_id }}
+          path: cloud-run/
