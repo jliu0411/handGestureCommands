@@ -64,6 +64,11 @@ def main():
         candidates[index][1]["macro_f1"], candidates[index][1]["accuracy"],
     ))
     model, _ = candidates[best]
+    train_predictions = model.predict(train_features)
+    train_metrics = {
+        "accuracy": accuracy_score(train["label"], train_predictions),
+        "macro_f1": f1_score(train["label"], train_predictions, average="macro"),
+    }
     selection = {
         "criterion": "validation macro F1, then accuracy",
         "selected_candidate": best,
@@ -73,6 +78,7 @@ def main():
         "python_version": platform.python_version(),
         "seed": args.seed,
         "dataset_sha256": digest,
+        "training_metrics": train_metrics,
     }
     model.set_params(n_jobs=1)
     model_id = uuid.uuid4().hex
