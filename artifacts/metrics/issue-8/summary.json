@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "dataset": "HaGRID",
+  "split": "test",
+  "test_images": 76,
+  "manifest_sha256": "572924e0d8ef85cb912ad5060d68bb8cd59c56d5aea4166280edb7471575d45c",
+  "latency_protocol": {
+    "scope": "Prepared input to predicted class, single-image CPU inference",
+    "platform": "macOS-15.2-arm64-arm-64bit",
+    "threads": 1,
+    "warmup_predictions_per_model": 10
+  },
+  "models": {
+    "random_forest": {
+      "accuracy": 0.9868421052631579,
+      "macro_precision": 0.9912280701754386,
+      "macro_recall": 0.9901960784313726,
+      "macro_f1": 0.9904449904449905,
+      "labels": [
+        "palm",
+        "fist",
+        "like",
+        "dislike",
+        "peace",
+        "point"
+      ],
+      "per_class": {
+        "palm": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 14.0
+        },
+        "fist": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "like": {
+          "precision": 1.0,
+          "recall": 0.9411764705882353,
+          "f1-score": 0.9696969696969697,
+          "support": 17.0
+        },
+        "dislike": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 5.0
+        },
+        "peace": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 13.0
+        },
+        "point": {
+          "precision": 0.9473684210526315,
+          "recall": 1.0,
+          "f1-score": 0.972972972972973,
+          "support": 18.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          14,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          9,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          16,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          5,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          13,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          18
+        ]
+      ],
+      "latency": {
+        "timed_predictions": 228,
+        "median_ms": 9.311,
+        "p95_ms": 11.416,
+        "checkpoint_bytes": 218359
+      }
+    },
+    "cnn": {
+      "accuracy": 0.18421052631578946,
+      "macro_precision": 0.171120984278879,
+      "macro_recall": 0.2141695994637171,
+      "macro_f1": 0.16711028126489752,
+      "labels": [
+        "palm",
+        "fist",
+        "like",
+        "dislike",
+        "peace",
+        "point"
+      ],
+      "per_class": {
+        "palm": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 14.0
+        },
+        "fist": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 9.0
+        },
+        "like": {
+          "precision": 0.21428571428571427,
+          "recall": 0.17647058823529413,
+          "f1-score": 0.1935483870967742,
+          "support": 17.0
+        },
+        "dislike": {
+          "precision": 0.15789473684210525,
+          "recall": 0.6,
+          "f1-score": 0.25,
+          "support": 5.0
+        },
+        "peace": {
+          "precision": 0.2,
+          "recall": 0.23076923076923078,
+          "f1-score": 0.21428571428571427,
+          "support": 13.0
+        },
+        "point": {
+          "precision": 0.45454545454545453,
+          "recall": 0.2777777777777778,
+          "f1-score": 0.3448275862068966,
+          "support": 18.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          4,
+          4,
+          2,
+          4,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          4,
+          2,
+          1
+        ],
+        [
+          4,
+          2,
+          3,
+          2,
+          3,
+          3
+        ],
+        [
+          0,
+          0,
+          1,
+          3,
+          0,
+          1
+        ],
+        [
+          0,
+          3,
+          1,
+          5,
+          3,
+          1
+        ],
+        [
+          0,
+          4,
+          3,
+          3,
+          3,
+          5
+        ]
+      ],
+      "latency": {
+        "timed_predictions": 228,
+        "median_ms": 15.525,
+        "p95_ms": 21.945,
+        "checkpoint_bytes": 256821
+      }
+    },
+    "mobilenet_v3_small": {
+      "accuracy": 0.3684210526315789,
+      "macro_precision": 0.4245995834231128,
+      "macro_recall": 0.3710431181019416,
+      "macro_f1": 0.3709766468532247,
+      "labels": [
+        "palm",
+        "fist",
+        "like",
+        "dislike",
+        "peace",
+        "point"
+      ],
+      "per_class": {
+        "palm": {
+          "precision": 0.42857142857142855,
+          "recall": 0.42857142857142855,
+          "f1-score": 0.42857142857142855,
+          "support": 14.0
+        },
+        "fist": {
+          "precision": 0.14285714285714285,
+          "recall": 0.3333333333333333,
+          "f1-score": 0.2,
+          "support": 9.0
+        },
+        "like": {
+          "precision": 0.6666666666666666,
+          "recall": 0.23529411764705882,
+          "f1-score": 0.34782608695652173,
+          "support": 17.0
+        },
+        "dislike": {
+          "precision": 0.4,
+          "recall": 0.4,
+          "f1-score": 0.4,
+          "support": 5.0
+        },
+        "peace": {
+          "precision": 0.29411764705882354,
+          "recall": 0.38461538461538464,
+          "f1-score": 0.3333333333333333,
+          "support": 13.0
+        },
+        "point": {
+          "precision": 0.6153846153846154,
+          "recall": 0.4444444444444444,
+          "f1-score": 0.5161290322580645,
+          "support": 18.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          6,
+          3,
+          1,
+          0,
+          4,
+          0
+        ],
+        [
+          1,
+          3,
+          1,
+          0,
+          4,
+          0
+        ],
+        [
+          2,
+          7,
+          4,
+          0,
+          1,
+          3
+        ],
+        [
+          2,
+          1,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          2,
+          3,
+          0,
+          1,
+          5,
+          2
+        ],
+        [
+          1,
+          4,
+          0,
+          2,
+          3,
+          8
+        ]
+      ],
+      "latency": {
+        "timed_predictions": 228,
+        "median_ms": 23.036,
+        "p95_ms": 31.132,
+        "checkpoint_bytes": 6218821
+      }
+    }
+  }
+}

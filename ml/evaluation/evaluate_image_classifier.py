@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import csv
 
 import matplotlib
 
@@ -20,17 +21,36 @@ from ml.models.image_classifiers import build_image_model
 
 
 @torch.inference_mode()
-def evaluate(model, samples, batch_size, labels, *, image_size=IMAGE_SIZE):
+def evaluate(
+    model, samples, batch_size, labels, *, image_size=IMAGE_SIZE, prediction_rows=None
+):
     dataset = GestureImageDataset(samples, build_image_transform(image_size=image_size))
     expected, predicted = [], []
+
     for images, targets in DataLoader(dataset, batch_size=batch_size):
-        expected.extend(targets.tolist())
-        predicted.extend(model(images).argmax(dim=1).tolist())
+        logits = model(images)
+        target_ids = targets.tolist()
+        predicted_ids = logits.argmax(dim=1).tolist()
+        expected.extend(target_ids)
+        predicted.extend(predicted_ids)
+
+        if prediction_rows is not None:
+            confidences = logits.softmax(dim=1).amax(dim=1).tolist()
+            prediction_rows.extend(
+                (labels[target], labels[prediction], confidence)
+                for target, prediction, confidence in zip(
+                    target_ids, predicted_ids, confidences, strict=True
+                )
+            )
 
     indices = list(range(len(labels)))
     report = classification_report(
-        expected, predicted, labels=indices, target_names=labels,
-        output_dict=True, zero_division=0,
+        expected,
+        predicted,
+        labels=indices,
+        target_names=labels,
+        output_dict=True,
+        zero_division=0,
     )
     return {
         "samples": len(expected),
@@ -63,6 +83,7 @@ def main():
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--images", type=Path, required=True)
+    parser.add_argument("--export-predictions", action="store_true")
     args = parser.parse_args()
 
     checkpoint_path = args.run / "checkpoint.pt"
@@ -93,7 +114,24 @@ def main():
         if abs(validation[metric] - checkpoint["validation"][metric]) > 1e-9:
             raise ValueError(f"Reloaded checkpoint did not reproduce validation {metric}")
 
-    test = evaluate(model, samples["test"], config["batch_size"], labels, image_size=image_size)
+    test_samples = samples["test"]
+    prediction_rows = [] if args.export_predictions else None
+    test = evaluate(
+        model,
+        test_samples,
+        config["batch_size"],
+        labels,
+        image_size=image_size,
+        prediction_rows=prediction_rows,
+    )
+
+    if prediction_rows is not None:
+        image_root = args.images.resolve()
+        with (args.run / "predictions.csv").open("w", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+            writer.writerow(["path", "true_label", "predicted_label", "confidence"])
+            for (image_path, _), row in zip(test_samples, prediction_rows, strict=True):
+                writer.writerow([image_path.relative_to(image_root).as_posix(), *row])
     result = {
         "architecture": config["architecture"],
         "image_size": image_size,
