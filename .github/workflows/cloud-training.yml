@@ -2,7 +2,7 @@ name: Cloud gesture training
 
 on:
   push:
-    branches: .
+    branches:
     paths:
       - .github/workflows/cloud-training.yml
   workflow_dispatch:
