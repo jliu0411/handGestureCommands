@@ -139,7 +139,7 @@ async function request(api, path, options = {}, sessionSignal) {
 }
 
 function showConnection(backend) {
-  elements.backend.textContent = 'FastAPI connected · ' + new URL(backend.api).port;
+  elements.backend.textContent = 'Connected · ' + new URL(backend.api).host;
 }
 
 function predictionQuality(prediction, pose) {

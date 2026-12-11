@@ -1,4 +1,4 @@
-export const API_ENDPOINTS = Object.freeze(['http://127.0.0.1:8000', 'http://127.0.0.1:8765']);
+export const API_ENDPOINTS = Object.freeze(['http://127.0.0.1:8000', 'http://127.0.0.1:8765', 'https://handgesturecommands.onrender.com']);
 
 export const COMMAND_LABELS = Object.freeze({
   idle: 'Stop scrolling / idle',
