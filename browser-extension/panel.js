@@ -1,8 +1,9 @@
-import { COMMAND_LABELS, COUNT_COMMANDS, FINGER_NAMES, SETTINGS, STOP_SCROLL, UPDATE_SCROLL } from './config.js';
-import { checkGestureBackend, findGestureBackend } from './backend-client.js';
+import { COMMAND_LABELS, COUNT_COMMANDS, FINGER_NAMES, HOSTED_SETTINGS, SETTINGS, STOP_SCROLL, UPDATE_SCROLL } from './config.js';
+import { findGestureBackend } from './backend-client.js';
 import { createCommandGate, readFingerPose } from './command-gate.js';
 import { dispatchBrowserCommand } from './dispatcher.js';
 import { createRecognitionDiagnostics, deliverySummary } from './recognition-diagnostics.js';
+import { startPredictionSampler } from './prediction-sampler.js';
 import { createScrollPolicy } from './scroll-policy.js';
 import { inspectPage } from './sites.js';
 
@@ -10,8 +11,8 @@ const elements = Object.fromEntries(Array.from(document.querySelectorAll('[id]')
 const video = elements.preview;
 const canvas = document.createElement('canvas');
 const frameContext = canvas.getContext('2d', { willReadFrequently: true });
-const gate = createCommandGate(SETTINGS);
-const scrollPolicy = createScrollPolicy(SETTINGS);
+let gate = createCommandGate(SETTINGS);
+let scrollPolicy = createScrollPolicy(SETTINGS);
 const diagnostics = createRecognitionDiagnostics();
 
 const windowId = (await chrome.windows.getCurrent()).id;
@@ -130,8 +131,8 @@ chrome.permissions.onRemoved.addListener(updatePage);
 // Chrome can reveal a withheld URL without a navigation event.
 const siteRetry = setInterval(() => { if (!target) void refreshSite(); }, 1500);
 
-async function request(api, path, options = {}, sessionSignal) {
-  const timeout = AbortSignal.timeout(7000);
+async function request(api, path, options = {}, sessionSignal, timeoutMs = 7000) {
+  const timeout = AbortSignal.timeout(timeoutMs);
   const signal = sessionSignal ? AbortSignal.any([timeout, sessionSignal]) : timeout;
   const response = await fetch(api + path, { ...options, signal, redirect: 'error', credentials: 'omit', cache: 'no-store' });
   if (!response.ok) throw new Error('FastAPI returned HTTP ' + response.status);
@@ -216,7 +217,7 @@ function endSession(cameraStatus = 'Camera off') {
   const active = session;
   session = null;
   if (active) {
-    clearTimeout(active.timer);
+    active.stopSampling?.();
     active.controller.abort();
     active.stream?.getTracks().forEach(track => track.stop());
   }
@@ -303,7 +304,8 @@ function flushScroll(run) {
     return Promise.resolve();
   }
   const issuedAt = Math.floor(performance.timeOrigin + intent.eventAt);
-  const expiresAt = Math.min(issuedAt + SETTINGS.scrollLeaseMs, Math.floor(performance.timeOrigin + intent.expiresAt));
+  const expiresAt = Math.min(issuedAt + HOSTED_SETTINGS.scrollLeaseMs,
+    Math.floor(performance.timeOrigin + intent.expiresAt));
   const starting = !run.acknowledged;
   run.sent = intent;
   run.pending = true;
@@ -364,106 +366,91 @@ function executeGesture(command, active, epoch, capturedAt) {
     }).finally(() => { pendingCommand = null; });
 }
 
-async function sample(active) {
+function capturePredictionFrame(active) {
   const epoch = pageEpoch;
-  const started = performance.now();
-  let interval = SETTINGS.frameIntervalMs;
-  try {
-    if (!active.connected) {
-      const backend = await checkGestureBackend(request, active.backend.api, active.controller.signal);
-      if (!backend?.fingerCountAvailable) throw new Error('Finger-count API is unavailable');
-      active.backend = backend;
-    }
-    if (session !== active) return;
-    active.connected = true;
-    const capturedAt = performance.now();
-    const frameNumber = video.getVideoPlaybackQuality().totalVideoFrames;
-    if (frameNumber > 0 && active.frameNumber === frameNumber) {
-      if (capturedAt - active.lastCaptureAt > SETTINGS.maxScrollSampleGapMs) {
-        gate.suspend();
-        displayGate(null, 'Waiting for a fresh camera frame');
-        displayPrediction(null);
-        elements.sampling.textContent = '—';
-      }
-      return;
-    }
-    active.frameNumber = frameNumber;
-    active.lastCaptureAt = capturedAt;
-    let frame;
-    try {
-      frame = captureFrame();
-    } catch {
+  const capturedAt = performance.now();
+  const frameNumber = video.getVideoPlaybackQuality().totalVideoFrames;
+  if (frameNumber > 0 && active.frameNumber === frameNumber) {
+    if (capturedAt - active.lastCaptureAt > active.settings.maxScrollSampleGapMs) {
       gate.suspend();
-      displayGate(null, 'Could not encode the camera frame');
-      return;
+      displayGate(null, 'Waiting for a fresh camera frame');
+      displayPrediction(null);
+      elements.sampling.textContent = '—';
     }
-    if (!frame) {
-      displayGate(null, 'Waiting for camera frames');
-      return;
-    }
-    const sentAt = performance.now();
-    const prediction = await request(active.backend.api, '/predict', {
-      method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: frame,
-    }, active.controller.signal);
-    if (session !== active) return;
-    const receivedAt = performance.now();
-    updateSampling(active, receivedAt, receivedAt - sentAt, sentAt - capturedAt);
-    showConnection(active.backend);
-    const pose = readFingerPose(prediction);
-    displayPrediction(prediction, pose);
-    const age = receivedAt - capturedAt;
-    if (pose?.canonical && age < SETTINGS.maxScrollSampleGapMs) lastValidPoseAt = capturedAt;
-    if (epoch !== pageEpoch) return;
-    if (paused || !target) {
-      displayGate(prediction, paused ? 'Commands paused' : 'No accessible active page');
-      return;
-    }
-    if (age >= SETTINGS.maxScrollSampleGapMs) {
-      gate.suspend();
-      displayGate(prediction, 'The prediction is stale');
-      return;
-    }
-    showScrollStatus();
-    const staleForNavigation = Number.isInteger(pose?.count) && pose.count >= 3 && age >= SETTINGS.maxSampleGapMs;
-    let command = null;
-    if (staleForNavigation) {
-      gate.suspend();
-    } else {
-      command = gate.accept(prediction, capturedAt, elements['bypass-stability'].checked, !pendingCommand);
-    }
-    const intent = scrollPolicy.accept(pose, prediction.hand_detected, command, receivedAt, gate.diagnostics.stableCount);
-    void syncScroll(intent, scrollPolicy.stopReason ?? 'Tracking grace expired');
-    displayGate(prediction, staleForNavigation ? 'The prediction is stale for link or Back commands' : undefined, intent, pose);
-    if (intent) {
-      elements.command.textContent = COMMAND_LABELS[intent.direction];
-      return;
-    }
-    if (!command || command === 'idle') {
-      elements.command.textContent = command === 'idle' ? COMMAND_LABELS.idle : '—';
-      return;
-    }
-
-    elements.command.textContent = COMMAND_LABELS[command];
-    if (command !== 'scrollUp' && command !== 'scrollDown') executeGesture(command, active, epoch, capturedAt);
-  } catch {
-    if (session !== active) return;
-    active.connected = false;
-    elements.backend.textContent = 'FastAPI unavailable · retrying';
-    displayPrediction(null);
-    gate.suspend();
-    displayGate(null, 'FastAPI disconnected');
-    if (scrolling) {
-      scrolling.wanted = scrolling.sent ?? scrolling.wanted;
-      scrolling.expiryReason = 'FastAPI disconnected';
-    }
-    active.samples.length = 0;
-    elements.sampling.textContent = '—';
-    interval = 1200;
-  } finally {
-    if (session === active) {
-      active.timer = setTimeout(() => void sample(active), Math.max(0, interval - (performance.now() - started)));
-    }
+    return;
   }
+  active.frameNumber = frameNumber;
+  active.lastCaptureAt = capturedAt;
+  let frame;
+  try {
+    frame = captureFrame();
+  } catch {
+    gate.suspend();
+    displayGate(null, 'Could not encode the camera frame');
+    return;
+  }
+  if (!frame) {
+    displayGate(null, 'Waiting for camera frames');
+    return;
+  }
+  return { frame, epoch, capturedAt, sentAt: performance.now() };
+}
+
+function applyPrediction(active, { epoch, capturedAt, sentAt }, prediction) {
+  if (session !== active) return;
+  const settings = active.settings;
+  const receivedAt = performance.now();
+  updateSampling(active, receivedAt, receivedAt - sentAt, sentAt - capturedAt);
+  showConnection(active.backend);
+  const pose = readFingerPose(prediction);
+  displayPrediction(prediction, pose);
+  const age = receivedAt - capturedAt;
+  if (pose?.canonical && age < settings.maxScrollPredictionAgeMs) lastValidPoseAt = capturedAt;
+  if (epoch !== pageEpoch) return;
+  if (paused || !target) {
+    displayGate(prediction, paused ? 'Commands paused' : 'No accessible active page');
+    return;
+  }
+  if (age >= settings.maxScrollPredictionAgeMs) {
+    displayGate(prediction, 'The prediction is stale');
+    return;
+  }
+  showScrollStatus();
+  const staleForNavigation = Number.isInteger(pose?.count) && pose.count >= 3 && age >= settings.maxSampleGapMs;
+  let command = null;
+  if (staleForNavigation) {
+    gate.suspend();
+  } else {
+    command = gate.accept(prediction, capturedAt, elements['bypass-stability'].checked, !pendingCommand);
+  }
+  const intent = scrollPolicy.accept(pose, prediction.hand_detected, command, receivedAt, gate.diagnostics.stableCount);
+  void syncScroll(intent, scrollPolicy.stopReason ?? 'Tracking grace expired');
+  displayGate(prediction, staleForNavigation ? 'The prediction is stale for link or Back commands' : undefined, intent, pose);
+  if (intent) {
+    elements.command.textContent = COMMAND_LABELS[intent.direction];
+    return;
+  }
+  if (!command || command === 'idle') {
+    elements.command.textContent = command === 'idle' ? COMMAND_LABELS.idle : '—';
+    return;
+  }
+
+  elements.command.textContent = COMMAND_LABELS[command];
+  if (command !== 'scrollUp' && command !== 'scrollDown') executeGesture(command, active, epoch, capturedAt);
+}
+
+function predictionUnavailable(active) {
+  if (session !== active) return;
+  elements.backend.textContent = 'FastAPI unavailable · retrying';
+  displayPrediction(null);
+  gate.suspend();
+  displayGate(null, 'FastAPI disconnected');
+  if (scrolling) {
+    scrolling.wanted = scrolling.sent ?? scrolling.wanted;
+    scrolling.expiryReason = 'FastAPI disconnected';
+  }
+  active.samples.length = 0;
+  elements.sampling.textContent = '—';
 }
 
 elements.start.addEventListener('click', async () => {
@@ -478,7 +465,9 @@ elements.start.addEventListener('click', async () => {
   try {
     active.backend = await findGestureBackend(request, active.controller.signal);
     if (session !== active) return;
-    active.connected = true;
+    active.settings = active.backend.api.startsWith('https:') ? HOSTED_SETTINGS : SETTINGS;
+    gate = createCommandGate(active.settings);
+    scrollPolicy = createScrollPolicy(active.settings);
     showConnection(active.backend);
   } catch (error) {
     if (session !== active) return;
@@ -508,7 +497,20 @@ elements.start.addEventListener('click', async () => {
     elements.state.textContent = 'Active';
     elements.scrolling.textContent = 'Idle';
     elements.pause.disabled = false;
-    void sample(active);
+    active.stopSampling = startPredictionSampler({
+      intervalMs: active.settings.frameIntervalMs,
+      maxInFlight: active.settings.maxPredictionsInFlight,
+      capture: () => capturePredictionFrame(active),
+      predict: async ({ frame }) => {
+        const prediction = await request(active.backend.api, '/predict', {
+          method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: frame,
+        }, active.controller.signal, active.settings.predictionTimeoutMs);
+        if (typeof prediction?.hand_detected !== 'boolean') throw new Error('Invalid prediction');
+        return prediction;
+      },
+      onPrediction: (frame, prediction) => applyPrediction(active, frame, prediction),
+      onError: () => predictionUnavailable(active),
+    });
   } catch (error) {
     if (session !== active) return;
     const denied = ['NotAllowedError', 'SecurityError'].includes(error.name);

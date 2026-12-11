@@ -1,4 +1,4 @@
-import { isOneShotCommand, SETTINGS, START_SCROLL_UP, START_SCROLL_DOWN, UPDATE_SCROLL, STOP_SCROLL } from './config.js';
+import { HOSTED_SETTINGS, isOneShotCommand, SETTINGS, START_SCROLL_UP, START_SCROLL_DOWN, UPDATE_SCROLL, STOP_SCROLL } from './config.js';
 import { MESSAGE_SCOPE } from './dispatcher.js';
 import { ACCESS_HELP, hasSiteAccess, isCurrentTab, permittedPage } from './sites.js';
 
@@ -54,7 +54,7 @@ async function dispatch({ command, target, expiresAt, issuedAt, runId }) {
   const stale = () => {
     const stop = lastStop.get(target.tabId);
     return typeof runId !== 'string' || !Number.isFinite(issuedAt)
-      || !Number.isFinite(expiresAt) || expiresAt <= Date.now() || expiresAt > issuedAt + SETTINGS.scrollLeaseMs
+      || !Number.isFinite(expiresAt) || expiresAt <= Date.now() || expiresAt > issuedAt + HOSTED_SETTINGS.scrollLeaseMs
       || Boolean(stop && (!stop.runId || stop.runId === runId) && issuedAt <= stop.stoppedAt);
   };
   if (isScroll && stale()) return failure('The scroll prediction expired or scrolling was cancelled.');

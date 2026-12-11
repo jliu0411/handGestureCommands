@@ -48,7 +48,7 @@
       const top = Math.trunc(active.pixels);
       if (top) {
         try {
-          if (!scroll(top)) {
+          if (!scroll(top, active, now)) {
             stopScroll('The page cannot scroll farther in that direction.');
             return;
           }
@@ -119,20 +119,33 @@
     return { ok: true, message: `Highlighted ${link.label}` };
   }
 
-  function scroll(top) {
+  function moveScrollTarget(target, top) {
+    const position = () => target === window ? window.scrollY : target.scrollTop;
+    const previous = position();
+    target.scrollBy({ top, behavior: 'instant' });
+    return position() !== previous;
+  }
+
+  function scroll(top, active, now) {
+    const cached = active.scrollTarget;
+    const triedCached = cached && now < active.nextTargetCheck && cached.isConnected !== false;
+    if (triedCached && moveScrollTarget(cached, top)) return true;
+
     const center = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
     for (let element = center; element && element !== document.body; element = element.parentElement) {
+      if (triedCached && element === cached) continue;
       if (element === document.scrollingElement || !/^(auto|scroll|overlay)$/.test(getComputedStyle(element).overflowY)) continue;
       const room = top < 0 ? element.scrollTop : element.scrollHeight - element.clientHeight - element.scrollTop;
-      if (room > 1) {
-        const previous = element.scrollTop;
-        element.scrollBy({ top, behavior: 'instant' });
-        if (element.scrollTop !== previous) return true;
+      if (room > 1 && moveScrollTarget(element, top)) {
+        active.scrollTarget = element;
+        active.nextTargetCheck = now + 160;
+        return true;
       }
     }
-    const previous = window.scrollY;
-    window.scrollBy({ top, behavior: 'instant' });
-    return window.scrollY !== previous;
+    if ((triedCached && cached === window) || !moveScrollTarget(window, top)) return false;
+    active.scrollTarget = window;
+    active.nextTargetCheck = now + 160;
+    return true;
   }
 
   function execute({ command, speed, expiresAt, issuedAt, stoppedAt, runId }, respond) {

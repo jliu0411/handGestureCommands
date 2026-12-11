@@ -28,10 +28,26 @@ export const SETTINGS = Object.freeze({
   scrollAckTimeoutMs: 200,
   scrollHoldMs: 180,
   maxScrollSampleGapMs: 400,
+  maxScrollPredictionAgeMs: 400,
   scrollPoseChangeGraceMs: 450,
   scrollUnknownGraceMs: 350,
   scrollNoHandGraceMs: 350,
   frameIntervalMs: 75,
+  maxPredictionsInFlight: 1,
+  predictionTimeoutMs: 7000,
+});
+
+export const HOSTED_SETTINGS = Object.freeze({
+  ...SETTINGS,
+  frameIntervalMs: 175,
+  maxPredictionsInFlight: 2,
+  predictionTimeoutMs: 800,
+  scrollLeaseMs: 950,
+  maxScrollSampleGapMs: 750,
+  maxScrollPredictionAgeMs: 650,
+  scrollPoseChangeGraceMs: 650,
+  scrollUnknownGraceMs: 650,
+  scrollNoHandGraceMs: 650,
 });
 
 export function isOneShotCommand(value) {
