@@ -60,6 +60,7 @@ export function createCommandGate(settings) {
         }
 
         if ((candidate?.count === 1 || candidate?.count === 2) && now - lastValidAt < settings.maxScrollSampleGapMs) {
+          candidate.alternateAt = null;
           diagnostics.pendingScrollCount = candidate.count;
           diagnostics.stability = 'Waiting for a matching scroll pose';
         } else {
@@ -84,11 +85,21 @@ export function createCommandGate(settings) {
           && Math.hypot(pose.center.x - previous.center.x, pose.center.y - previous.center.y) > settings.maxCenterJump) {
         candidate = null;
       }
+      if (settings.bridgeScrollMismatch && !bypassStability && isScroll && elapsed <= samplingGap
+          && (candidate?.count === 1 || candidate?.count === 2) && candidate.count !== pose.count) {
+        if (candidate.alternateAt == null) {
+          candidate.alternateAt = now;
+          diagnostics.pendingScrollCount = candidate.count;
+          return reject('Waiting to confirm a change in scroll direction');
+        }
+        candidate = { count: pose.count, at: candidate.alternateAt, frames: 1 };
+      }
       previous = pose;
       lastValidAt = now;
       if (candidate?.count !== pose.count || elapsed > samplingGap) {
         candidate = { count: pose.count, at: now, frames: 0 };
       }
+      candidate.alternateAt = null;
       candidate.missedFrame = false;
       candidate.frames += 1;
       const required = bypassStability && pose.count <= 3 ? 1 : settings.consecutiveFrames;

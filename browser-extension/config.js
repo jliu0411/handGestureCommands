@@ -46,6 +46,7 @@ export const HOSTED_SETTINGS = Object.freeze({
   scrollLeaseMs: 950,
   maxScrollSampleGapMs: 950,
   maxScrollPredictionAgeMs: 850,
+  bridgeScrollMismatch: true,
   scrollPoseChangeGraceMs: 650,
   scrollUnknownGraceMs: 650,
   scrollNoHandGraceMs: 650,
