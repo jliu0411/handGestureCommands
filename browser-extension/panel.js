@@ -441,7 +441,7 @@ function applyPrediction(active, { epoch, capturedAt, sentAt }, prediction) {
   if (command !== 'scrollUp' && command !== 'scrollDown') executeGesture(command, active, epoch, capturedAt);
 }
 
-function predictionUnavailable(active) {
+function predictionUnavailable(active,error) {
   if (session !== active) return;
   const reason = error?.name === 'TimeoutError'
     ? 'Prediction request timed out'
