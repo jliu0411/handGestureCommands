@@ -1,5 +1,5 @@
 import { COMMAND_LABELS, COUNT_COMMANDS, FINGER_NAMES, HOSTED_SETTINGS, SETTINGS, STOP_SCROLL, UPDATE_SCROLL } from './config.js';
-import { findGestureBackend } from './backend-client.js';
+import { createPredictionWarmup, findGestureBackend } from './backend-client.js';
 import { createCommandGate, readFingerPose } from './command-gate.js';
 import { dispatchBrowserCommand } from './dispatcher.js';
 import { createRecognitionDiagnostics, deliverySummary } from './recognition-diagnostics.js';
@@ -29,6 +29,8 @@ let leaseExpired = false;
 let pendingCommand = null;
 let dispatchRevision = 0;
 const testButtons = Array.from(document.querySelectorAll('[data-test-command]'));
+const panelController = new AbortController();
+const warmPrediction = createPredictionWarmup(request, panelController.signal);
 
 function endScrollRun(status, reason, reportReason = reason) {
   const previous = scrolling;
@@ -467,6 +469,7 @@ elements.start.addEventListener('click', async () => {
   elements['camera-access'].hidden = true;
   elements.state.textContent = 'Starting';
   elements.backend.textContent = 'Checking FastAPI';
+  let predictionReady;
   try {
     active.backend = await findGestureBackend(request, active.controller.signal, {
       waitForRender: true,
@@ -475,7 +478,12 @@ elements.start.addEventListener('click', async () => {
     active.settings = active.backend.api.startsWith('https:') ? HOSTED_SETTINGS : SETTINGS;
     gate = createCommandGate(active.settings);
     scrollPolicy = createScrollPolicy(active.settings);
-    showConnection(active.backend);
+    if (active.settings === HOSTED_SETTINGS) {
+      elements.backend.textContent = 'Warming up Render…';
+      predictionReady = warmPrediction(active.backend.api);
+    } else {
+      showConnection(active.backend);
+    }
   } catch (error) {
     if (session !== active) return;
     elements.backend.textContent = error.message;
@@ -501,6 +509,11 @@ elements.start.addEventListener('click', async () => {
     await video.play();
     if (session !== active) return;
     elements.camera.textContent = 'Camera on';
+    if (predictionReady) {
+      await predictionReady;
+      if (session !== active) return;
+      showConnection(active.backend);
+    }
     elements.state.textContent = 'Active';
     elements.scrolling.textContent = 'Idle';
     elements.pause.disabled = false;
@@ -576,6 +589,7 @@ elements['camera-access'].addEventListener('click', () => {
   void chrome.tabs.create({ url: chrome.runtime.getURL('camera.html'), windowId });
 });
 window.addEventListener('pagehide', () => {
+  panelController.abort();
   clearInterval(siteRetry);
   clearInterval(scrollStatusTimer);
   endSession();
@@ -595,8 +609,12 @@ for (const [count, command] of COUNT_COMMANDS.entries()) {
   elements.mappings.append(label, item);
 }
 updatePage();
-void findGestureBackend(request).then(backend => {
+void findGestureBackend(request, panelController.signal).then(async backend => {
+  if (backend.api.startsWith('https:')) {
+    if (!session) elements.backend.textContent = 'Warming up Render…';
+    await warmPrediction(backend.api);
+  }
   if (!session) showConnection(backend);
 }).catch(error => {
-  if (!session) elements.backend.textContent = error.message;
+  if (!session && !panelController.signal.aborted) elements.backend.textContent = error.message;
 });

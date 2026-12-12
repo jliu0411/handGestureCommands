@@ -1,5 +1,33 @@
 import { API_ENDPOINTS } from './config.js';
 
+// A generated 64×64 black PNG exercises inference before the camera is used.
+const blankFrame = 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAIklEQVR4nO3BAQ0AAADCoPdPbQ8HFAAAAAAAAAAAAAAA8G4wQAABiwCo9wAAAABJRU5ErkJggg==';
+
+export function createPredictionWarmup(request, signal) {
+  let pending = null;
+  let readyUntil = 0;
+
+  return function warmPrediction(api) {
+    if (!api.startsWith('https:') || signal?.aborted || performance.now() < readyUntil) {
+      return Promise.resolve();
+    }
+    if (!pending) {
+      pending = request(api, '/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'image/png' },
+        body: Uint8Array.from(atob(blankFrame), byte => byte.charCodeAt(0)),
+      }, signal).then(prediction => {
+        if (prediction?.hand_detected === false) readyUntil = performance.now() + 30_000;
+      }).catch(() => {
+        // A failed warm-up leaves normal camera prediction and retry available.
+      }).finally(() => {
+        pending = null;
+      });
+    }
+    return pending;
+  };
+}
+
 export async function checkGestureBackend(request, api, signal) {
   const health = await request(api, '/health', {}, signal);
   if (health?.model_ready !== true) return null;
