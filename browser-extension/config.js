@@ -39,6 +39,7 @@ export const SETTINGS = Object.freeze({
 
 export const HOSTED_SETTINGS = Object.freeze({
   ...SETTINGS,
+  maxSampleGapMs: 500,
   frameIntervalMs: 175,
   maxPredictionsInFlight: 2,
   predictionTimeoutMs: 800,

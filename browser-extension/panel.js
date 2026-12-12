@@ -463,7 +463,9 @@ elements.start.addEventListener('click', async () => {
   elements.state.textContent = 'Starting';
   elements.backend.textContent = 'Checking FastAPI';
   try {
-    active.backend = await findGestureBackend(request, active.controller.signal);
+    active.backend = await findGestureBackend(request, active.controller.signal, {
+      waitForRender: true,
+    });
     if (session !== active) return;
     active.settings = active.backend.api.startsWith('https:') ? HOSTED_SETTINGS : SETTINGS;
     gate = createCommandGate(active.settings);
