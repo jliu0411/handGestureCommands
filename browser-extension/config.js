@@ -42,7 +42,7 @@ export const HOSTED_SETTINGS = Object.freeze({
   maxSampleGapMs: 500,
   frameIntervalMs: 175,
   maxPredictionsInFlight: 2,
-  predictionTimeoutMs: 800,
+  predictionTimeoutMs: 4000,
   scrollLeaseMs: 950,
   maxScrollSampleGapMs: 750,
   maxScrollPredictionAgeMs: 650,
