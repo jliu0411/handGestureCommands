@@ -49,6 +49,7 @@ export const HOSTED_SETTINGS = Object.freeze({
   scrollPoseChangeGraceMs: 650,
   scrollUnknownGraceMs: 650,
   scrollNoHandGraceMs: 650,
+  oneShotTiming: Object.freeze({ maxPredictionAgeMs: 850, maxSampleGapMs: 1000 }),
 });
 
 export function isOneShotCommand(value) {

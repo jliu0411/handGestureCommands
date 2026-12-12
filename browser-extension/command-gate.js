@@ -52,6 +52,13 @@ export function createCommandGate(settings) {
       if (!pose?.canonical) {
         // A brief ambiguous result can fall between two matching scroll samples.
         // One-shot actions still require uninterrupted samples.
+        const timing = settings.oneShotTiming;
+        if (timing && candidate?.count >= 3 && !candidate.missedFrame && !pose
+            && prediction?.hand_detected === true && now - lastValidAt < timing.maxSampleGapMs) {
+          candidate.missedFrame = true;
+          return reject('Waiting for the same finger pose');
+        }
+
         if ((candidate?.count === 1 || candidate?.count === 2) && now - lastValidAt < settings.maxScrollSampleGapMs) {
           diagnostics.pendingScrollCount = candidate.count;
           diagnostics.stability = 'Waiting for a matching scroll pose';
@@ -67,9 +74,12 @@ export function createCommandGate(settings) {
       }
       const elapsed = now - lastValidAt;
       const isScroll = pose.count === 1 || pose.count === 2;
-      const samplingGap = isScroll || pose.count === 3
+      let samplingGap = isScroll || pose.count === 3
         ? settings.maxScrollSampleGapMs
         : settings.maxSampleGapMs;
+      if (pose.count >= 3 && settings.oneShotTiming) {
+        samplingGap = settings.oneShotTiming.maxSampleGapMs;
+      }
       if (previous && elapsed <= samplingGap
           && Math.hypot(pose.center.x - previous.center.x, pose.center.y - previous.center.y) > settings.maxCenterJump) {
         candidate = null;
@@ -79,6 +89,7 @@ export function createCommandGate(settings) {
       if (candidate?.count !== pose.count || elapsed > samplingGap) {
         candidate = { count: pose.count, at: now, frames: 0 };
       }
+      candidate.missedFrame = false;
       candidate.frames += 1;
       const required = bypassStability && pose.count <= 3 ? 1 : settings.consecutiveFrames;
       const age = now - candidate.at;

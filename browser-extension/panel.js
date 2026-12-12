@@ -411,12 +411,14 @@ function applyPrediction(active, { epoch, capturedAt, sentAt }, prediction) {
     displayGate(prediction, paused ? 'Commands paused' : 'No accessible active page');
     return;
   }
-  if (age >= settings.maxScrollPredictionAgeMs) {
-    displayGate(prediction, 'The prediction is stale');
+  const oneShotTiming = pose?.canonical && pose.count >= 3 ? settings.oneShotTiming : null;
+  const ageLimit = oneShotTiming?.maxPredictionAgeMs ?? settings.maxScrollPredictionAgeMs;
+  if (age >= ageLimit) {
+    displayGate(prediction, `The prediction is stale · ${Math.round(age)} ms`);
     return;
   }
   showScrollStatus();
-  const staleForNavigation = pose?.count >= 4 && age >= settings.maxSampleGapMs;
+  const staleForNavigation = !oneShotTiming && pose?.count >= 4 && age >= settings.maxSampleGapMs;
   let command = null;
   if (staleForNavigation) {
     gate.suspend();
