@@ -362,7 +362,7 @@ function executeGesture(command, active, epoch, capturedAt) {
       if (result.ok) record(result.message);
       if (epoch !== pageEpoch) return;
       if (!result.ok) void refreshSite();
-      elements['command-feedback'].textContent = result.ok ? '' : result.message ?? '';
+      elements['command-feedback'].textContent = result.ok && command !== 'highlight' ? '' : result.message ?? '';
     }).finally(() => { pendingCommand = null; });
 }
 
@@ -416,7 +416,7 @@ function applyPrediction(active, { epoch, capturedAt, sentAt }, prediction) {
     return;
   }
   showScrollStatus();
-  const staleForNavigation = Number.isInteger(pose?.count) && pose.count >= 3 && age >= settings.maxSampleGapMs;
+  const staleForNavigation = pose?.count >= 4 && age >= settings.maxSampleGapMs;
   let command = null;
   if (staleForNavigation) {
     gate.suspend();

@@ -67,7 +67,9 @@ export function createCommandGate(settings) {
       }
       const elapsed = now - lastValidAt;
       const isScroll = pose.count === 1 || pose.count === 2;
-      const samplingGap = isScroll ? settings.maxScrollSampleGapMs : settings.maxSampleGapMs;
+      const samplingGap = isScroll || pose.count === 3
+        ? settings.maxScrollSampleGapMs
+        : settings.maxSampleGapMs;
       if (previous && elapsed <= samplingGap
           && Math.hypot(pose.center.x - previous.center.x, pose.center.y - previous.center.y) > settings.maxCenterJump) {
         candidate = null;
