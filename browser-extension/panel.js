@@ -441,7 +441,10 @@ function applyPrediction(active, { epoch, capturedAt, sentAt }, prediction) {
 
 function predictionUnavailable(active) {
   if (session !== active) return;
-  elements.backend.textContent = 'FastAPI unavailable · retrying';
+  const reason = error?.name === 'TimeoutError'
+    ? 'Prediction request timed out'
+    : error?.message || 'Prediction request failed';
+  elements.backend.textContent = reason + ' · retrying';
   displayPrediction(null);
   gate.suspend();
   displayGate(null, 'FastAPI disconnected');
@@ -511,7 +514,7 @@ elements.start.addEventListener('click', async () => {
         return prediction;
       },
       onPrediction: (frame, prediction) => applyPrediction(active, frame, prediction),
-      onError: () => predictionUnavailable(active),
+      onError: error => predictionUnavailable(active,error),
     });
   } catch (error) {
     if (session !== active) return;

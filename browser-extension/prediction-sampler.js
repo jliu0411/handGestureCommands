@@ -15,11 +15,11 @@ export function startPredictionSampler({ intervalMs, maxInFlight, capture, predi
     let prediction;
     try {
       prediction = await predict(frame);
-    } catch {
+    } catch (error){
       if (!stopped && id > lastDelivered && ++failures === maxInFlight) {
         retryAt = performance.now() + 1200;
         failures = 0;
-        onError();
+        onError(error);
       }
       return;
     } finally {
