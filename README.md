@@ -167,4 +167,5 @@ Small, occluded, angled, or poorly lit hands can produce uncertain counts. A slo
 - [Reference model](artifacts/models/random_forest.joblib), [metrics and classification reports](artifacts/metrics/), and [evaluation figures](artifacts/figures/).
 - [System architecture](#system-architecture) and [dataset and preprocessing documentation](datasets/README.md).
 - [CRISP-DM outline](docs/crisp_dm/README.md), [research report outline](docs/report/README.md), and [presentation and demo checklist](docs/presentation/README.md). The finished report, slides, and demo video are pending.
+- [Demo video](https://youtu.be/IFNj5yq2hsU)
 - [Repository cleanup and dependency audit](docs/repository-audit.md).
