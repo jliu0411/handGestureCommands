@@ -168,4 +168,5 @@ Small, occluded, angled, or poorly lit hands can produce uncertain counts. A slo
 - [System architecture](#system-architecture) and [dataset and preprocessing documentation](datasets/README.md).
 - [CRISP-DM outline](docs/crisp_dm/README.md), [research report outline](docs/report/README.md), and [presentation and demo checklist](docs/presentation/README.md). The finished report, slides, and demo video are pending.
 - [Demo video](https://youtu.be/IFNj5yq2hsU)
+- [Report](docs/presentation/Hand Gesture Browser Control.pdf) and [Slides](docs/presentation/Hand Gesture Browser Control Slides.pptx)
 - [Repository cleanup and dependency audit](docs/repository-audit.md).
